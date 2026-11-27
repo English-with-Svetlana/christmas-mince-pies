@@ -1,3 +1,10 @@
+@font-face {
+  font-family: Fraunces;
+  src: url("./{{FRAUNCES}}") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
 :root {
   color-scheme: only light;
   background: #3b241a;
@@ -90,13 +97,16 @@ body { overscroll-behavior: none; }
   gap: 17px;
   padding: 30px;
   color: #30180e;
+  font-family: Fraunces, Georgia, serif;
   font-size: 27px;
-  font-weight: 700;
+  font-weight: 400;
   line-height: 1.12;
   text-align: center;
   text-wrap: balance;
   text-shadow: 0 1px 1px #ffedb9a0;
 }
+.task:not(.grammar) { gap: 5px; }
+.task .task-plus { line-height: 1; }
 .task p { width: min(100%, 244px); margin: 0; }
 .task.grammar { font-size: 33px; }
 .confirm {

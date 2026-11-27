@@ -186,7 +186,10 @@ function taskCard(side, expressions) {
   const text = element('div', 'task' + (side.index ? ' grammar' : ''), front);
   text.setAttribute('aria-hidden', 'true');
   text.setAttribute('aria-live', 'polite');
-  for (const expression of expressions) element('p', '', text).textContent = expression;
+  for (const [index, expression] of expressions.entries()) {
+    if (!side.index && index === 1) element('p', 'task-plus', text).textContent = '+';
+    element('p', '', text).textContent = expression;
+  }
   return {card, text};
 }
 
@@ -195,6 +198,7 @@ async function select(side, spot) {
   if (phase !== 'picking' || cell.used || side.selected) return;
   const moveFocus = document.activeElement === cell.button;
   if (!started) {
+    void document.fonts.load('400 27px Fraunces').catch(() => {});
     prepReady = Promise.all(prepAssets.map(decode));
     ovenReady = prepReady.then(() => Promise.all(ovenAssets.map(decode)));
   }
