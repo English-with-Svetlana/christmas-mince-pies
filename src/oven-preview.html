@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oven sound preview</title>
+<link rel="stylesheet" href="./assets/{{CSS}}">
+<style>
+  #start-oven {
+    position: absolute;
+    z-index: 1;
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+    border: 1px solid #e2bd76;
+    border-radius: 7px;
+    background: #58241d;
+    color: #fff4d9;
+    padding: 0.65em 1.1em;
+    font: inherit;
+    cursor: pointer;
+  }
+</style>
+<main id="stage" aria-label="Oven scene"></main>
+<button type="button" id="start-oven" disabled>Start oven preview</button>
+<script type="module">
+  import {mountOvenPreview} from './assets/{{JS}}';
+  mountOvenPreview({{ASSETS}}, document.querySelector('#start-oven'));
+</script>
+</html>

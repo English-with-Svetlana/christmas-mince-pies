@@ -1,0 +1,77 @@
+{
+  "baking_tray": [
+    "baking_tray.eef29400902f.webp",
+    386,
+    670
+  ],
+  "dough_circle": [
+    "dough_circle.f6f8e5fb1d10.webp",
+    420,
+    420
+  ],
+  "dough_sheet": [
+    "dough_sheet.a90eb0f4a50e.webp",
+    412,
+    530
+  ],
+  "dough_star": [
+    "dough_star.8c1b35d52e39.webp",
+    290,
+    265
+  ],
+  "mince_pie": [
+    "mince_pie.7ea52151618e.webp",
+    284,
+    290
+  ],
+  "mincemeat": [
+    "mincemeat.aac952f99eaf.webp",
+    290,
+    200
+  ],
+  "oven": [
+    "oven.f9a50942d5f3.webp",
+    1671,
+    941
+  ],
+  "pie_base": [
+    "pie_base.a07bc4c61a10.webp",
+    285,
+    290
+  ],
+  "pie_filled": [
+    "pie_filled.29d306112745.webp",
+    290,
+    289
+  ],
+  "round_cutter": [
+    "round_cutter.e8417217c666.webp",
+    270,
+    268
+  ],
+  "spoon_empty": [
+    "spoon_empty.c14d2ce45a2e.webp",
+    420,
+    211
+  ],
+  "spoon_filling": [
+    "spoon_filling.37fb5da751f2.webp",
+    420,
+    211
+  ],
+  "table": [
+    "table.ebbcff44093c.webp",
+    1672,
+    941
+  ],
+  "check": [
+    "check.4fe12336c113.webp",
+    152,
+    149
+  ],
+  "oven_closed": [
+    "oven_closed.b4ce23e86ee1.webp",
+    1671,
+    941
+  ]
+}

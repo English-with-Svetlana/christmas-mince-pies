@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas mince pies</title>
+<meta name="theme-color" content="#3b241a">
+<link rel="preload" as="image" href="./assets/table.ebbcff44093c.webp">
+<link rel="preload" as="image" href="./assets/dough_sheet.a90eb0f4a50e.webp">
+<link rel="preload" as="image" href="./assets/baking_tray.eef29400902f.webp">
+<link rel="preload" as="image" href="./assets/round_cutter.e8417217c666.webp">
+<link rel="preload" as="image" href="./assets/dough_circle.f6f8e5fb1d10.webp">
+<link rel="preload" as="image" href="./assets/check.4fe12336c113.webp">
+<link rel="stylesheet" href="./assets/game.62c168d237ef.css">
+<main id="stage" aria-label="Christmas mince pie cooking game"></main>
+<script type="module">
+  const release = "db8a2e5bc6b61962";
+  const app = await import('./assets/game.574d4d28c9c7.js');
+  let checking = false;
+  let updating = false;
+
+  // Revalidate the manifest independently of the HTML and fingerprinted files.
+  async function checkRelease() {
+    if (document.hidden || checking || updating || app.hasStarted()) return;
+    checking = true;
+    try {
+      const endpoint = new URL('./release.json', location.href);
+      endpoint.searchParams.set('check', Date.now());
+      const response = await fetch(endpoint, {cache: 'no-store', signal: AbortSignal.timeout(5000)});
+      if (!response.ok) return;
+      const latest = await response.json();
+      const url = new URL(location.href);
+      if (latest.id === release || !/^[a-f0-9]{16}$/.test(latest.id) ||
+          app.hasStarted()) return;
+      const lastAttempt = Number(url.searchParams.get('retry'));
+      if (url.searchParams.get('release') === latest.id &&
+          Date.now() - lastAttempt < 45000) return;
+      updating = true;
+      app.lockForReload();
+      url.searchParams.set('release', latest.id);
+      url.searchParams.set('retry', Date.now());
+      location.replace(url);
+    } catch {
+      // A failed release check has no effect on the game.
+    } finally {
+      checking = false;
+    }
+  }
+
+  app.mount({"baking_tray":["baking_tray.eef29400902f.webp",386,670],"dough_circle":["dough_circle.f6f8e5fb1d10.webp",420,420],"dough_sheet":["dough_sheet.a90eb0f4a50e.webp",412,530],"dough_star":["dough_star.8c1b35d52e39.webp",290,265],"mince_pie":["mince_pie.7ea52151618e.webp",284,290],"mincemeat":["mincemeat.aac952f99eaf.webp",290,200],"oven":["oven.f9a50942d5f3.webp",1671,941],"pie_base":["pie_base.a07bc4c61a10.webp",285,290],"pie_filled":["pie_filled.29d306112745.webp",290,289],"round_cutter":["round_cutter.e8417217c666.webp",270,268],"spoon_empty":["spoon_empty.c14d2ce45a2e.webp",420,211],"spoon_filling":["spoon_filling.37fb5da751f2.webp",420,211],"table":["table.ebbcff44093c.webp",1672,941],"check":["check.4fe12336c113.webp",152,149],"oven_closed":["oven_closed.b4ce23e86ee1.webp",1671,941]});
+  checkRelease();
+  setInterval(checkRelease, 30000);
+  document.addEventListener('visibilitychange', checkRelease);
+</script>
+</html>

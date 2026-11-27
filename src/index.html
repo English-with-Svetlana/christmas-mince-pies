@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas mince pies</title>
+<meta name="theme-color" content="#3b241a">
+{{PRELOADS}}
+<link rel="stylesheet" href="./assets/{{CSS}}">
+<main id="stage" aria-label="Christmas mince pie cooking game"></main>
+<script type="module">
+  const release = {{RELEASE}};
+  const app = await import('./assets/{{JS}}');
+  let checking = false;
+  let updating = false;
+
+  // Revalidate the manifest independently of the HTML and fingerprinted files.
+  async function checkRelease() {
+    if (document.hidden || checking || updating || app.hasStarted()) return;
+    checking = true;
+    try {
+      const endpoint = new URL('./release.json', location.href);
+      endpoint.searchParams.set('check', Date.now());
+      const response = await fetch(endpoint, {cache: 'no-store', signal: AbortSignal.timeout(5000)});
+      if (!response.ok) return;
+      const latest = await response.json();
+      const url = new URL(location.href);
+      if (latest.id === release || !/^[a-f0-9]{16}$/.test(latest.id) ||
+          app.hasStarted()) return;
+      const lastAttempt = Number(url.searchParams.get('retry'));
+      if (url.searchParams.get('release') === latest.id &&
+          Date.now() - lastAttempt < 45000) return;
+      updating = true;
+      app.lockForReload();
+      url.searchParams.set('release', latest.id);
+      url.searchParams.set('retry', Date.now());
+      location.replace(url);
+    } catch {
+      // A failed release check has no effect on the game.
+    } finally {
+      checking = false;
+    }
+  }
+
+  app.mount({{ASSETS}});
+  checkRelease();
+  setInterval(checkRelease, 30000);
+  document.addEventListener('visibilitychange', checkRelease);
+</script>
+</html>
