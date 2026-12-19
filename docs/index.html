@@ -12,43 +12,126 @@
 <link rel="preload" as="image" href="./assets/check.4fe12336c113.webp">
 <link rel="stylesheet" href="./assets/game.ca4bdcaac50e.css">
 <main id="stage" aria-label="Christmas mince pie cooking game"></main>
-<script type="module">
-  const release = "feaa7f17320dbaf6";
-  const app = await import('./assets/game.de6d8ba74682.js');
-  let checking = false;
-  let updating = false;
+<div id="startup" role="status" style="position:fixed;z-index:90;left:50%;top:50%;transform:translate(-50%,-50%);max-width:90%;padding:16px;background:#3b241a;color:#fff4d9;border:1px solid #e2bd76;text-align:center;font:16px Georgia,serif">
+  <span id="startup-message">Loading game…</span>
+  <button id="startup-retry" type="button" hidden>Retry</button>
+</div>
+<div id="update-notice" role="status" hidden style="position:fixed;z-index:80;bottom:8px;left:8px;max-width:90%;padding:10px;background:#3b241a;color:#fff4d9;font:16px Georgia,serif">
+  An update is available. <button id="update-retry" type="button">Retry update</button>
+</div>
+<script>
+(async function () {
+  const release = "870dc159268630f6";
+  const startup = document.getElementById('startup');
+  const message = document.getElementById('startup-message');
+  const retry = document.getElementById('startup-retry');
+  const notice = document.getElementById('update-notice');
+  let app, checking = false, updating = false, booting = false;
+  let targetRelease;
 
-  // Revalidate the manifest independently of the HTML and fingerprinted files.
+  function bounded(promise, milliseconds) {
+    let timer;
+    return Promise.race([promise, new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Request timed out')), milliseconds);
+    })]).finally(() => clearTimeout(timer));
+  }
+
+  function attempts(target) {
+    const url = new URL(location.href);
+    let count = url.searchParams.get('release') === target ?
+      Number(url.searchParams.get('attempts') || (url.searchParams.has('retry') ? 1 : 0)) : 0;
+    try { count = Math.max(count, Number(sessionStorage.getItem('mince-update:' + target))); } catch {}
+    return Number.isFinite(count) && count >= 0 ? count : 2;
+  }
+
+  function reload(target, manual = false) {
+    if (!app || app.hasStarted() || updating) return;
+    const count = attempts(target);
+    if (!manual && count >= 2) {
+      targetRelease = target;
+      notice.hidden = false;
+      return;
+    }
+    const url = new URL(location.href);
+    // URL count also bounds retries in embeds where sessionStorage is blocked.
+    const next = manual ? Math.max(2, count + 1) : count + 1;
+    try { sessionStorage.setItem('mince-update:' + target, String(next)); } catch {}
+    url.searchParams.set('release', target);
+    url.searchParams.set('attempts', next);
+    url.searchParams.set('retry', Date.now());
+    updating = true;
+    app.lockForReload();
+    location.replace(url);
+  }
+
   async function checkRelease() {
-    if (document.hidden || checking || updating || app.hasStarted()) return;
+    if (document.hidden || checking || updating || !app || app.hasStarted()) return;
     checking = true;
+    let timer, controller;
     try {
       const endpoint = new URL('./release.json', location.href);
       endpoint.searchParams.set('check', Date.now());
-      const response = await fetch(endpoint, {cache: 'no-store', signal: AbortSignal.timeout(5000)});
-      if (!response.ok) return;
-      const latest = await response.json();
-      const url = new URL(location.href);
-      if (latest.id === release || !/^[a-f0-9]{16}$/.test(latest.id) ||
-          app.hasStarted()) return;
-      const lastAttempt = Number(url.searchParams.get('retry'));
-      if (url.searchParams.get('release') === latest.id &&
-          Date.now() - lastAttempt < 45000) return;
-      updating = true;
-      app.lockForReload();
-      url.searchParams.set('release', latest.id);
-      url.searchParams.set('retry', Date.now());
-      location.replace(url);
+      if (typeof AbortController !== 'undefined') controller = new AbortController();
+      timer = setTimeout(() => { if (controller) controller.abort(); }, 5000);
+      const response = await bounded(fetch(endpoint, {cache: 'no-store',
+        ...(controller ? {signal: controller.signal} : {})}).then(async response => {
+          if (!response.ok) throw new Error('Manifest unavailable');
+          return response.json();
+        }), 5000);
+      if (/^[a-f0-9]{16}$/.test(response.id) && response.id !== release && !app.hasStarted()) {
+        reload(response.id);
+      }
     } catch {
-      // A failed release check has no effect on the game.
+      // A temporary manifest failure never interrupts gameplay; the next check retries.
     } finally {
+      clearTimeout(timer);
       checking = false;
     }
   }
 
-  app.mount({"baking_tray":["baking_tray.eef29400902f.webp",386,670],"dough_circle":["dough_circle.f6f8e5fb1d10.webp",420,420],"dough_sheet":["dough_sheet.a90eb0f4a50e.webp",412,530],"dough_star":["dough_star.8c1b35d52e39.webp",290,265],"mince_pie":["mince_pie.7ea52151618e.webp",284,290],"mincemeat":["mincemeat.aac952f99eaf.webp",290,200],"oven":["oven.f9a50942d5f3.webp",1671,941],"pie_base":["pie_base.a07bc4c61a10.webp",285,290],"pie_filled":["pie_filled.29d306112745.webp",290,289],"round_cutter":["round_cutter.e8417217c666.webp",270,268],"spoon_empty":["spoon_empty.c14d2ce45a2e.webp",420,211],"spoon_filling":["spoon_filling.37fb5da751f2.webp",420,211],"table":["table.ebbcff44093c.webp",1672,941],"check":["check.4fe12336c113.webp",152,149],"oven_closed":["oven_closed.b4ce23e86ee1.webp",1671,941]});
-  checkRelease();
-  setInterval(checkRelease, 30000);
-  document.addEventListener('visibilitychange', checkRelease);
+  async function boot() {
+    if (app) {
+      if (!app.hasStarted()) location.reload();
+      return;
+    }
+    if (booting) return;
+    booting = true;
+    retry.hidden = true;
+    message.textContent = 'Loading game…';
+    let loaded;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        // Timed-out imports can finish later, but only this winning result may mount.
+        const suffix = attempt || retry.dataset.used ? '?retry=' + Date.now() : '';
+        loaded = await bounded(import('./assets/game.e0ecd33542f1.js' + suffix), 10000);
+        break;
+      } catch {}
+    }
+    if (!loaded) {
+      message.textContent = 'The game could not load. Check your connection and retry.';
+      retry.hidden = false;
+      retry.dataset.used = 'true';
+      booting = false;
+      return;
+    }
+    app = loaded;
+    // Keep recovery independent of module loading, including missing stylesheet delivery.
+    startup.hidden = true;
+    app.mount({"baking_tray":["baking_tray.eef29400902f.webp",386,670],"dough_circle":["dough_circle.f6f8e5fb1d10.webp",420,420],"dough_sheet":["dough_sheet.a90eb0f4a50e.webp",412,530],"dough_star":["dough_star.8c1b35d52e39.webp",290,265],"mince_pie":["mince_pie.7ea52151618e.webp",284,290],"mincemeat":["mincemeat.aac952f99eaf.webp",290,200],"oven":["oven.f9a50942d5f3.webp",1671,941],"pie_base":["pie_base.a07bc4c61a10.webp",285,290],"pie_filled":["pie_filled.29d306112745.webp",290,289],"round_cutter":["round_cutter.e8417217c666.webp",270,268],"spoon_empty":["spoon_empty.c14d2ce45a2e.webp",420,211],"spoon_filling":["spoon_filling.37fb5da751f2.webp",420,211],"table":["table.ebbcff44093c.webp",1672,941],"check":["check.4fe12336c113.webp",152,149],"oven_closed":["oven_closed.b4ce23e86ee1.webp",1671,941]}, {onStarted: () => { notice.hidden = true; }}).catch(() => {
+      // A manual fresh start is safe only before any gameplay has begun.
+      if (!app.hasStarted()) {
+        startup.hidden = false;
+        message.textContent = 'The game could not start. Retry to reload.';
+        retry.hidden = false;
+      }
+    });
+    checkRelease();
+    setInterval(checkRelease, 30000);
+    document.addEventListener('visibilitychange', checkRelease);
+  }
+  retry.addEventListener('click', boot);
+  document.getElementById('update-retry').addEventListener('click', () => reload(targetRelease, true));
+  boot();
+})();
 </script>
 </html>
